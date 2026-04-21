@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Eco Boss Game</title>
+<style>
+body { margin:0; overflow:hidden; background:#222; }
+canvas { display:block; margin:auto; background:#000; }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = 800;
+canvas.height = 600;
+
+const TILE = 50;
+const cols = canvas.width / TILE;
+const rows = canvas.height / TILE;
+
+let money = 10;
+let pollution = 0;
+let currentTool = 2;
+
+// map
+let map = [];
+for (let y = 0; y < rows; y++) {
+  map[y] = [];
+  for (let x = 0; x < cols; x++) {
+    map[y][x] = 0;
+  }
+}
+
+// sông
+for (let x = 0; x < cols; x++) {
+  map[5][x] = 1;
+  map[6][x] = 1;
+}
+
+// 🚢 tàu
+let boat = { x:0, y:5*TILE+10, speed:2 };
+
+// 🐟 cá
+let fishes = [];
+for (let i = 0; i < 10; i++) {
+  fishes.push({
+    x: Math.random()*800,
+    y: 5*TILE + Math.random()*TILE*2,
+    alive: true
+  });
+}
+
+// màu nước
+function getWaterColor() {
+  let p = Math.min(pollution,100);
+  return `rgb(80, ${120-p/2}, ${200-p})`;
+}
+
+function drawMap() {
+  for (let y=0;y<rows;y++){
+    for (let x=0;x<cols;x++){
+
+      if (map[y][x]==0) ctx.fillStyle="#78c878";
+      if (map[y][x]==1) ctx.fillStyle=getWaterColor();
+      if (map[y][x]==2) ctx.fillStyle="#a06e3c";
+      if (map[y][x]==3) ctx.fillStyle="#555";
+      if (map[y][x]==4) ctx.fillStyle="#2e8b57";
+
+      ctx.fillRect(x*TILE,y*TILE,TILE,TILE);
+      ctx.strokeRect(x*TILE,y*TILE,TILE,TILE);
+    }
+  }
+}
+
+// 🚢 tàu
+function drawBoat(){
+  ctx.fillStyle="red";
+  ctx.fillRect(boat.x,boat.y,40,20);
+  ctx.fillStyle="white";
+  ctx.fillRect(boat.x+10,boat.y-10,20,10);
+}
+function updateBoat(){
+  boat.x+=boat.speed;
+  if(boat.x>800){
+    boat.x=-50;
+    money+=2;
+  }
+}
+
+// 🐟 cá
+function updateFish(){
+  fishes.forEach(f=>{
+    if(pollution>60) f.alive=false;
+
+    if(f.alive){
+      f.x+=Math.random()*2-1;
+    }
+  });
+}
+
+function drawFish(){
+  fishes.forEach(f=>{
+    if(f.alive){
+      ctx.fillStyle="orange";
+    } else {
+      ctx.fillStyle="gray";
+    }
+    ctx.fillRect(f.x,f.y,10,5);
+  });
+}
+
+// 🌳 cây giảm ô nhiễm
+function updateTrees(){
+  let treeCount = 0;
+  for(let y=0;y<rows;y++){
+    for(let x=0;x<cols;x++){
+      if(map[y][x]==4) treeCount++;
+    }
+  }
+
+  if(treeCount>0){
+    pollution -= treeCount*0.01;
+    if(pollution<0) pollution=0;
+  }
+}
+
+// UI
+function drawUI(){
+  ctx.fillStyle="white";
+  ctx.font="16px Arial";
+  ctx.fillText("Money: "+money,10,20);
+  ctx.fillText("Pollution: "+Math.floor(pollution),10,40);
+  ctx.fillText("1:House 2:Factory 3:Tree",10,60);
+}
+
+// build
+function build(x,y){
+  if(map[y][x]==0 && money>0){
+    map[y][x]=currentTool;
+    money--;
+
+    if(currentTool==3) pollution+=5;
+    if(currentTool==4) pollution-=2;
+  }
+}
+
+// click
+canvas.addEventListener("click",e=>{
+  const rect=canvas.getBoundingClientRect();
+  const x=Math.floor((e.clientX-rect.left)/TILE);
+  const y=Math.floor((e.clientY-rect.top)/TILE);
+  build(x,y);
+});
+
+// touch
+canvas.addEventListener("touchstart",e=>{
+  const rect=canvas.getBoundingClientRect();
+  const t=e.touches[0];
+  const x=Math.floor((t.clientX-rect.left)/TILE);
+  const y=Math.floor((t.clientY-rect.top)/TILE);
+  build(x,y);
+});
+
+// chọn tool
+window.addEventListener("keydown",e=>{
+  if(e.key=="1") currentTool=2;
+  if(e.key=="2") currentTool=3;
+  if(e.key=="3") currentTool=4;
+});
+
+// loop
+function loop(){
+  ctx.clearRect(0,0,800,600);
+
+  drawMap();
+  updateBoat();
+  drawBoat();
+
+  updateFish();
+  drawFish();
+
+  updateTrees();
+
+  drawUI();
+
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
